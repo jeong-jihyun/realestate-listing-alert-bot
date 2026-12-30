@@ -20,6 +20,18 @@ create table if not exists messages (id bigserial primary key, thread_id uuid no
 create index if not exists messages_thread on messages (thread_id, id);
 create table if not exists reports (id bigserial primary key, listing_id uuid not null references listings on delete cascade, user_id uuid not null references users on delete cascade, reason text not null, created_at timestamptz not null default now(), unique (listing_id, user_id));
 create table if not exists identity_requests (id text primary key, user_id uuid not null references users on delete cascade, created_at timestamptz not null default now());
+alter table listings add column if not exists live_price jsonb;
+alter table users add column if not exists alert_off text[] not null default '{}';
+create table if not exists app_keys (k text primary key, v text not null, created_at timestamptz not null default now());
+create table if not exists rules (id uuid primary key default gen_random_uuid(), user_id uuid not null references users on delete cascade, data jsonb not null, active boolean not null default true, created_at timestamptz not null default now());
+create index if not exists rules_user on rules (user_id);
+create table if not exists channels (user_id uuid not null references users on delete cascade, kind text not null, addr text not null, ok boolean not null default true, created_at timestamptz not null default now(), primary key (user_id, kind));
+create table if not exists push_subs (endpoint text primary key, user_id uuid not null references users on delete cascade, p256dh text not null, auth text not null, created_at timestamptz not null default now());
+create table if not exists link_codes (hash text primary key, user_id uuid not null references users on delete cascade, kind text not null, addr text, tries int not null default 0, created_at timestamptz not null default now());
+create table if not exists alerts (id uuid primary key default gen_random_uuid(), user_id uuid not null references users on delete cascade, key text not null, kind text not null, title text not null, name text not null, lines text[] not null default '{}', img text not null, url text not null, send_after timestamptz not null default now(), tries int not null default 0, claimed_at timestamptz, done text[] not null default '{}', sent_at timestamptz, read_at timestamptz, created_at timestamptz not null default now(), unique (user_id, key));
+create index if not exists alerts_user on alerts (user_id, created_at desc);
+create index if not exists alerts_due on alerts (send_after) where sent_at is null;
+create table if not exists seen_notices (id text primary key, created_at timestamptz not null default now());
 `;
 /** 처음 쓸 때 표가 없으면 만듭니다. 동시에 여러 곳에서 불러도 한 번만 실행됩니다. */
 export async function db(): Promise<postgres.Sql> {

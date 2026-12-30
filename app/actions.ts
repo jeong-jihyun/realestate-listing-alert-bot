@@ -2,6 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { onLive, onMessage } from "@/lib/alert-jobs";
 import { me, signOut, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dropFiles } from "@/lib/files";
@@ -40,7 +42,7 @@ export async function reviewListing(id: string, ok: boolean, reason: string, own
   const sql = await db(), [w] = await sql`select verified_name from users where id = ${r.user_id}`; if (ok && need && w.verified_name && !sameName(who, w.verified_name)) return { error: "본인인증한 이름과 등기부 소유자 이름이 다릅니다. 돌려보내 주세요." };
   const free = !need || sameName(who, w.verified_name), st = !ok ? "rejected" : free ? "live" : "hold";
   await dropFiles(await paths(id, true)); await sql`delete from files where listing_id = ${id} and slot >= ${DOC}`;
-  await sql`update listings set status = ${st}, reason = ${ok ? null : why}, doc_ok_at = ${ok ? sql`now()` : null}, owner_name = ${st === "hold" ? who : null}, live_at = ${st === "live" ? sql`now()` : null}, updated_at = now() where id = ${id} and status = 'review'`; revalidatePath("/admin"); return { id };
+  await sql`update listings set status = ${st}, reason = ${ok ? null : why}, doc_ok_at = ${ok ? sql`now()` : null}, owner_name = ${st === "hold" ? who : null}, live_at = ${st === "live" ? sql`now()` : null}, updated_at = now() where id = ${id} and status = 'review'`; if (st === "live") after(() => onLive(id)); revalidatePath("/admin"); return { id };
 }
 export async function hideListing(id: string, reason: string): Promise<R> { const u = await me(); if (!u?.admin || !uuid(id)) return GONE; const sql = await db(); await sql`update listings set status = 'rejected', reason = ${reason.trim().slice(0, 300) || "신고가 들어와 공개를 멈췄습니다."}, updated_at = now() where id = ${id} and status = 'live'`; await sql`delete from reports where listing_id = ${id}`; revalidatePath("/admin"); return { id }; }
 
@@ -50,7 +52,7 @@ const tooMany = async (u: User) => { const sql = await db(), [n] = await sql`sel
 export async function ask(id: string, text: string): Promise<R> {
   const u = await me(); if (!u) return LOGIN; const r = await listing(id); if (r?.status !== "live") return GONE; if (r.user_id === u.id) return { error: "내가 올린 집에는 문의할 수 없습니다." };
   const t = body(text); if (!t) return { error: "문의할 내용을 적어 주세요." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 문의를 모두 보냈습니다." };
-  const sql = await db(), [h] = await sql`insert into threads (listing_id, asker) values (${id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${h.id}, ${u.id}, ${t})`; return { id: h.id };
+  const sql = await db(), [h] = await sql`insert into threads (listing_id, asker) values (${id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${h.id}, ${u.id}, ${t})`; after(() => onMessage(h.id, u.id)); return { id: h.id };
 }
 /** 앱에 들어 있는 견본 집 문의는 운영자 문의함으로 갑니다. 문의를 묶어 둘 자리만 만들고 집 찾기에는 나오지 않습니다(status demo). */
 export async function askSample(key: string, text: string): Promise<R> {
@@ -58,12 +60,12 @@ export async function askSample(key: string, text: string): Promise<R> {
   const sql = await db(), [a] = await sql`select id from users where admin order by created_at limit 1`; if (!a) return { error: "아직 문의를 받을 운영자 계정이 없습니다." };
   if (a.id === u.id) return { error: "지금 계정은 견본 문의를 받는 운영자 계정입니다. 다른 계정으로 로그인하면 보낼 수 있습니다." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 문의를 모두 보냈습니다." };
   const d = { ...blank, kind: kindOf(h), code: sidos["서울특별시"].find(([, n]) => n === h.gu)![0], dong: h.dong, deal: h.kind, deposit: h.deposit, rent: h.rent, sqm: h.sqm, hook: h.hook };
-  const [l] = await sql`insert into listings (user_id, status, sample, demo, data) values (${a.id}, 'demo', true, ${key}, ${sql.json(d as never)}) on conflict (demo) do update set user_id = excluded.user_id, data = excluded.data returning id`, [q] = await sql`insert into threads (listing_id, asker) values (${l.id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${q.id}, ${u.id}, ${t})`; return { id: q.id };
+  const [l] = await sql`insert into listings (user_id, status, sample, demo, data) values (${a.id}, 'demo', true, ${key}, ${sql.json(d as never)}) on conflict (demo) do update set user_id = excluded.user_id, data = excluded.data returning id`, [q] = await sql`insert into threads (listing_id, asker) values (${l.id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${q.id}, ${u.id}, ${t})`; after(() => onMessage(q.id, u.id)); return { id: q.id };
 }
 export async function reply(thread: string, text: string): Promise<R> {
   const u = await me(); if (!u) return LOGIN; if (!uuid(thread)) return GONE; const t = body(text); if (!t) return { error: "내용을 적어 주세요." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 답장을 모두 보냈습니다." };
   const sql = await db(), [h] = await sql`select t.id from threads t join listings l on l.id = t.listing_id where t.id = ${thread} and ${u.id} in (t.asker, l.user_id)`; if (!h) return GONE;
-  await sql`insert into messages (thread_id, sender, body) values (${thread}, ${u.id}, ${t})`; revalidatePath(`/messages/${thread}`); return { id: thread };
+  await sql`insert into messages (thread_id, sender, body) values (${thread}, ${u.id}, ${t})`; after(() => onMessage(thread, u.id)); revalidatePath(`/messages/${thread}`); return { id: thread };
 }
 
 const okHome = async (h: string) => homes.some((x) => x.id === h) || (h.startsWith("u:") && (await listing(h.slice(2)))?.status === "live");
@@ -78,7 +80,7 @@ export async function finishIdentity(id: string): Promise<R> {
   const u = await me(); if (!u) return LOGIN; if (!identityOn()) return GONE; const sql = await db(), [q] = await sql`delete from identity_requests where id = ${String(id)} and user_id = ${u.id} and created_at > now() - interval '1 hour' returning id`; if (!q) return { error: "인증 요청이 만료됐습니다. 다시 해 주세요." };
   const n = await verifiedName(q.id); if (!n) return { error: "본인인증이 끝나지 않았습니다." };
   await sql`update users set verified_name = ${n}, verified_at = now() where id = ${u.id}`; let bad = 0;
-  for (const l of await sql`select id, owner_name from listings where user_id = ${u.id} and status = 'hold'`) if (sameName(l.owner_name, n)) await sql`update listings set status = 'live', live_at = now(), owner_name = null where id = ${l.id}`; else { bad++; await sql`update listings set status = 'rejected', owner_name = null, doc_ok_at = null, reason = '본인인증한 이름이 등기부 소유자 이름과 다릅니다. 집주인 본인만 올릴 수 있습니다.' where id = ${l.id}`; } revalidatePath("/my"); return bad ? { error: "본인인증한 이름이 등기부 소유자 이름과 달라 공개하지 않았습니다." } : { id: u.id };
+  for (const l of await sql`select id, owner_name from listings where user_id = ${u.id} and status = 'hold'`) if (sameName(l.owner_name, n)) await sql`update listings set status = 'live', live_at = now(), owner_name = null where id = ${l.id}`.then(() => after(() => onLive(l.id))); else { bad++; await sql`update listings set status = 'rejected', owner_name = null, doc_ok_at = null, reason = '본인인증한 이름이 등기부 소유자 이름과 다릅니다. 집주인 본인만 올릴 수 있습니다.' where id = ${l.id}`; } revalidatePath("/my"); return bad ? { error: "본인인증한 이름이 등기부 소유자 이름과 달라 공개하지 않았습니다." } : { id: u.id };
 }
 export async function logout() { await signOut(); redirect("/"); }
 /** 탈퇴: 올린 집, 사진, 문의, 저장 목록을 모두 지웁니다 */
