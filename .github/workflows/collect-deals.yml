@@ -1,0 +1,25 @@
+name: 전월세 실거래 모으기
+on:
+  schedule:
+    - cron: "43 18 * * 0" # 월요일 새벽 3시 43분(한국 시간)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: collect-deals
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --experimental-strip-types scripts/collect-deals.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/deals lib/trend.json
+          git diff --cached --quiet && exit 0
+          git commit -m "전월세 실거래 자료 갱신"
+          git pull --rebase origin main
+          git push
