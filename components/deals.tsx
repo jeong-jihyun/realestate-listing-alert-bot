@@ -15,7 +15,7 @@ export function useRegions(list: string[]): (Region | null | undefined)[] {
 }
 const Chips = ({ label, list, v, set }: { label: string; list: readonly string[]; v: number; set: (n: number) => void }) => <div className="chips" role="group" aria-label={label}>{list.map((x, i) => <button type="button" key={x} aria-pressed={i === v} onClick={() => set(i)}>{x}</button>)}</div>;
 const Wait = ({ none }: { none?: boolean }) => <p className="note">{none ? "실거래 자료를 모으고 있습니다. 준비되면 이 자리에 실제 거래 가격이 나옵니다." : "실거래 자료를 읽는 중입니다."}</p>;
-const Src = ({ d }: { d: Region }) => <p className="m sm" style={{ marginTop: 14 }}>국토교통부 전월세 실거래가, {monthText(d.now)} 계약. 가격은 갱신 계약을 뺀 중간값이고 월세에는 보증금 비중이 큰 계약을 넣지 않았습니다. 같은 동네라도 층, 연식, 관리비에 따라 차이가 큽니다.</p>;
+const Src = ({ d }: { d: Region }) => <p className="m sm" style={{ marginTop: 14 }}>국토교통부 전월세 실거래가, {monthText(d.now)} 계약. 가격은 갱신 계약을 뺀 중간값이고 월세에는 보증금 비중이 큰 계약을 넣지 않았습니다. 임대아파트 계약이 섞이면 낮게 보일 수 있고, 같은 동네라도 층과 연식에 따라 차이가 큽니다.</p>;
 const href = (code: string, dong: string) => `/area/prices?c=${code}&d=${encodeURIComponent(dong)}`;
 
 /** 역 둘레 동네끼리 월세 비교 */
