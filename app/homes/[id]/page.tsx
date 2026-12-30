@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AskSample } from "@/components/actions-ui";
 import { Gallery } from "@/components/gallery";
 import { StoryList } from "@/components/lists";
 import { DongPrice } from "@/components/deals";
@@ -28,7 +29,7 @@ export default async function Page({ params }: P) {
       <section className="sec"><h2>걸어서 만나는 동네</h2><dl className="spx"><div className="w"><dt>지하철</dt><dd>{h.station} 걸어서 {h.walk}분</dd></div>{h.around.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}분</dd></div>)}</dl><Link className="btn l" style={{ marginTop: 14 }} href={`/area?s=${h.stationSlug}`}>{h.station} 둘레 살펴보기</Link></section>
     </div>
     <aside className="side"><div className="pc1" style={{ marginBottom: 18 }}>{name}</div>
-      <div className="who"><p><b>구조를 보여 주려고 만든 견본 집입니다.</b><br /><span className="m">실제로 계약할 수 있는 집이 아니라서 문의는 받지 않습니다.</span></p><Link className="btn" href={`/tools/room?w=${spots(h.id)[0].w}&d=${spots(h.id)[0].d}`}>이 {spots(h.id)[0].name}에 가구 놓아 보기</Link></div>
+      <div className="who"><h2>문의하기</h2><p className="m">구조를 보여 주려고 만든 견본이라 실제로 계약할 수는 없습니다. 보낸 문의는 운영자가 받습니다.</p><AskSample id={h.id} /></div><Link className="btn l" style={{ marginTop: 12 }} href={`/tools/room?w=${spots(h.id)[0].w}&d=${spots(h.id)[0].d}`}>이 {spots(h.id)[0].name}에 가구 놓아 보기</Link>
       {st.length > 0 && <div style={{ marginTop: 24 }}><h2 style={{ marginBottom: 12 }}>이 구조 이야기</h2><div style={{ display: "grid" }}><StoryList list={st} /></div></div>}
     </aside></div>
   </>;

@@ -3,5 +3,5 @@ import { ListingForm } from "@/components/listing-form"; import { Top } from "@/
 export const metadata: Metadata = { title: "집 올리기" };
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params, u = await need(`/add/${id}`), r = await listing(id); if (!r || r.user_id !== u.id) notFound(); if (!["draft", "rejected"].includes(r.status)) redirect("/my");
-  return <><Link className="back" href="/my">← 내 정보</Link><Top title="집 올리기" />{r.reason && <p className="note" style={{ marginBottom: 18 }}><b>운영자가 적은 고칠 점</b><br />{r.reason}</p>}<ListingForm id={r.id} init={r.data} files={r.files} when={months(today())} /></>;
+  return <div className="nar"><Link className="back" href="/my">← 내 정보</Link><Top title="집 올리기" />{r.reason && <p className="note" style={{ marginBottom: 18 }}><b>운영자가 적은 고칠 점</b><br />{r.reason}</p>}<ListingForm id={r.id} init={r.data} files={r.files} when={months(today())} /></div>;
 }

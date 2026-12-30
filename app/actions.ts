@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 import { me, signOut, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dropFiles } from "@/lib/files";
-import { homes } from "@/lib/homes";
+import { home as sampleHome, homes, kindOf } from "@/lib/homes";
 import { identityOn, identityPublic, verifiedName } from "@/lib/identity";
-import { clean, DOC, missing, sameName, type LiveCard } from "@/lib/listing";
+import { blank, clean, DOC, missing, sameName, type LiveCard } from "@/lib/listing";
+import { sidos } from "@/lib/regions";
 import { listing, liveCards, photosOf, toCard, uuid, type Row } from "@/lib/listing-db";
 type R = { error?: string; id?: string };
 const LOGIN = { error: "로그인이 필요합니다. 다시 로그인해 주세요." }, GONE = { error: "찾을 수 없거나 바꿀 수 없는 집입니다." };
@@ -16,7 +17,7 @@ const paths = async (id: string, doc?: boolean) => { const sql = await db(); ret
 
 export async function saveListing(id: string | null, data: unknown): Promise<R> {
   const u = await me(); if (!u) return LOGIN; const sql = await db(), d = clean(data);
-  if (!id) { const [n] = await sql`select count(*)::int as n from listings where user_id = ${u.id} and status <> 'done'`; if (n.n >= 20) return { error: "한 사람이 올릴 수 있는 집은 20곳까지입니다." }; const [r] = await sql`insert into listings (user_id, sample, data) values (${u.id}, ${u.admin}, ${sql.json(d as never)}) returning id`; return { id: r.id }; }
+  if (!id) { const [n] = await sql`select count(*)::int as n from listings where user_id = ${u.id} and status not in ('done', 'demo')`; if (n.n >= 20) return { error: "한 사람이 올릴 수 있는 집은 20곳까지입니다." }; const [r] = await sql`insert into listings (user_id, sample, data) values (${u.id}, ${u.admin}, ${sql.json(d as never)}) returning id`; return { id: r.id }; }
   if (!uuid(id)) return GONE;
   const r = await sql`update listings set data = ${sql.json(d as never)}, updated_at = now() where id = ${id} and user_id = ${u.id} and status in ('draft', 'rejected') returning id`; return r.length ? { id } : GONE;
 }
@@ -50,6 +51,14 @@ export async function ask(id: string, text: string): Promise<R> {
   const u = await me(); if (!u) return LOGIN; const r = await listing(id); if (r?.status !== "live") return GONE; if (r.user_id === u.id) return { error: "내가 올린 집에는 문의할 수 없습니다." };
   const t = body(text); if (!t) return { error: "문의할 내용을 적어 주세요." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 문의를 모두 보냈습니다." };
   const sql = await db(), [h] = await sql`insert into threads (listing_id, asker) values (${id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${h.id}, ${u.id}, ${t})`; return { id: h.id };
+}
+/** 앱에 들어 있는 견본 집 문의는 운영자 문의함으로 갑니다. 문의를 묶어 둘 자리만 만들고 집 찾기에는 나오지 않습니다(status demo). */
+export async function askSample(key: string, text: string): Promise<R> {
+  const u = await me(); if (!u) return LOGIN; const h = homes.find((x) => x.id === key) && sampleHome(key); if (!h) return GONE; const t = body(text); if (!t) return { error: "문의할 내용을 적어 주세요." };
+  const sql = await db(), [a] = await sql`select id from users where admin order by created_at limit 1`; if (!a) return { error: "아직 문의를 받을 운영자 계정이 없습니다." };
+  if (a.id === u.id) return { error: "지금 계정은 견본 문의를 받는 운영자 계정입니다. 다른 계정으로 로그인하면 보낼 수 있습니다." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 문의를 모두 보냈습니다." };
+  const d = { ...blank, kind: kindOf(h), code: sidos["서울특별시"].find(([, n]) => n === h.gu)![0], dong: h.dong, deal: h.kind, deposit: h.deposit, rent: h.rent, sqm: h.sqm, hook: h.hook };
+  const [l] = await sql`insert into listings (user_id, status, sample, demo, data) values (${a.id}, 'demo', true, ${key}, ${sql.json(d as never)}) on conflict (demo) do update set user_id = excluded.user_id, data = excluded.data returning id`, [q] = await sql`insert into threads (listing_id, asker) values (${l.id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${q.id}, ${u.id}, ${t})`; return { id: q.id };
 }
 export async function reply(thread: string, text: string): Promise<R> {
   const u = await me(); if (!u) return LOGIN; if (!uuid(thread)) return GONE; const t = body(text); if (!t) return { error: "내용을 적어 주세요." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 답장을 모두 보냈습니다." };

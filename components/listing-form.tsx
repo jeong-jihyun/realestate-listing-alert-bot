@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { deleteFile, saveListing, submitListing } from "@/app/actions";
-import { DOC, FACES, HOUSE, missing, SLOTS, STATES, type Listing } from "@/lib/listing";
+import { fromPicked, type Building, type Picked } from "@/lib/address";
+import { AddressPicker } from "./address-picker";
+import { addressOf, DOC, FACES, HOUSE, missing, SLOTS, STATES, type Listing } from "@/lib/listing";
 import { sidos, regionOf } from "@/lib/regions";
 import { Head } from "./ui";
 /** 큰 사진을 보내기 전에 줄입니다 */
@@ -13,10 +15,19 @@ async function shrink(f: File, max: number): Promise<Blob> {
 }
 const F = ({ t, h, cls = "", children }: { t: string; h?: string; cls?: string; children: ReactNode }) => <label className={`f ${cls}`}>{t}{h && <span className="m sm">{h}</span>}{children}</label>;
 export function ListingForm({ id: id0, init, files: f0, when }: { id: string | null; init: Listing; files: { id: string; slot: number }[]; when: string[] }) {
-  const [d, setD] = useState(init), [id, setId] = useState(id0), [files, setFiles] = useState(f0), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [show, setShow] = useState(false), router = useRouter();
+  const [d, setD] = useState(init), [id, setId] = useState(id0), [files, setFiles] = useState(f0), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [show, setShow] = useState(false), [find, setFind] = useState(false), [hand, setHand] = useState(false), [blds, setBlds] = useState<Building[]>([]), [found, setFound] = useState(""), router = useRouter();
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setD((x) => ({ ...x, [k]: v })), at = regionOf(d.code)!, at2 = (s: number) => files.find((f) => f.slot === s);
-  const text = (k: "dong" | "jibun" | "bldg" | "floor" | "floors" | "built" | "park" | "upkeepNote" | "hook" | "office" | "officeAddr" | "reg" | "rep" | "tel", ph = "", mode?: "numeric" | "tel") => <input type="text" inputMode={mode} value={d[k]} placeholder={ph} onChange={(e) => set(k, e.target.value)} />;
+  const text = (k: "dong" | "jibun" | "bldg" | "floor" | "floors" | "built" | "park" | "upkeepNote" | "hook" | "office" | "officeAddr" | "reg" | "rep" | "tel", ph = "", mode?: "numeric" | "tel") => <input type="text" inputMode={mode} value={d[k]} placeholder={ph} onChange={(e) => setD((x) => ({ ...x, [k]: e.target.value, ...(k === "dong" || k === "jibun" ? { road: "" } : {}) }))} />;
   const num = (k: "sqm" | "rooms" | "baths" | "deposit" | "rent" | "upkeep", ph = "") => <input type="number" min={0} step={k === "sqm" ? "0.01" : "1"} inputMode="decimal" value={d[k] ?? ""} placeholder={ph} onChange={(e) => set(k, e.target.value === "" ? null : Number(e.target.value))} />;
+  // 주소를 고르면 지번까지 채우고, 이어서 건축물대장에서 건물 정보를 찾아 채웁니다
+  const fill = (b: Building) => setD((x) => ({ ...x, bldg: b.dong || x.bldg, floors: b.floors, built: b.built || x.built, lift: b.lift, kind: b.kind ?? x.kind }));
+  const picked = async (p: Picked) => {
+    const a = fromPicked(p); setFind(false); setBlds([]); setD((x) => ({ ...x, code: a.code || x.code, dong: a.dong, jibun: a.jibun, road: a.road, bldg: "", floors: "", built: "", lift: false, kind: p.apartment === "Y" && x.kind === 2 ? 1 : x.kind })); setHand(!a.code || !a.jibun);
+    if (!a.code || !a.jibun) return setFound("이 주소는 지번이 다 나오지 않습니다. 빈칸을 직접 적어 주세요."); if (!a.bcode) return setFound(""); setFound("건축물대장에서 건물 정보를 찾는 중입니다.");
+    const j: { list?: Building[] } = await fetch(`/api/building?b=${a.bcode}&j=${encodeURIComponent(a.jibun)}`).then((r) => r.json()).catch(() => ({})), l = j.list ?? [];
+    if (l.length === 1) { fill(l[0]); setFound("건축물대장에서 층수, 지은 해, 승강기를 채웠습니다. 다르면 고쳐 주세요."); } else if (l.length) { setBlds(l); setFound(`건물이 ${l.length}개 있습니다. 동을 고르면 층수, 지은 해, 승강기를 채웁니다.`); } else setFound("주소를 채웠습니다. 건물 정보는 찾지 못해 아래에 직접 적어 주세요.");
+  };
+  const byHand = (k: "code", v: string) => setD((x) => ({ ...x, [k]: v, road: "" }));
   const save = async () => { const r = await saveListing(id, d); if (r.error || !r.id) throw new Error(r.error ?? "저장하지 못했습니다."); if (!id) { setId(r.id); history.replaceState(null, "", `/add/${r.id}`); } return r.id; };
   const run = async (name: string, f: () => Promise<void>) => { if (busy) return; setBusy(name); setMsg(""); try { await f(); } catch (e) { setMsg(e instanceof Error ? e.message : "잠시 뒤 다시 해 주세요."); } setBusy(""); };
   const take = (slot: number, f?: File) => f && run(`p${slot}`, async () => { const b = await shrink(f, slot === DOC ? 2400 : 1600), i = await save(), x = new FormData(); x.set("id", i); x.set("slot", String(slot)); x.set("file", b, "p.jpg"); const r = await fetch("/api/photos", { method: "POST", body: x }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ?? "사진을 올리지 못했습니다."); setFiles((l) => [...l.filter((y) => y.slot !== slot), { id: j.id, slot }]); });
@@ -27,8 +38,10 @@ export function ListingForm({ id: id0, init, files: f0, when }: { id: string | n
     <div className="seg" role="group" aria-label="올리는 사람">{([["owner", "집주인입니다"], ["agent", "공인중개사입니다"]] as const).map(([k, t]) => <button type="button" key={k} aria-pressed={d.who === k} onClick={() => set("who", k)}>{t}</button>)}</div>
     <section className="sec"><Head title={`사진 ${pics} / ${SLOTS.length}`} /><div className="up">{SLOTS.map(([k, t], i) => pic(i, k, t))}</div><p className="m sm" style={{ marginTop: 10 }}>세 장 이상 필요합니다. 촬영 위치 정보는 올릴 때 지웁니다. 사람 얼굴이나 우편물이 보이지 않게 찍어 주세요.</p></section>
     <section className="sec"><Head title="주소" /><div className="fm">
-      <F t="시도" cls="h"><select value={at.sido} onChange={(e) => set("code", sidos[e.target.value][0][0])}>{Object.keys(sidos).map((x) => <option key={x}>{x}</option>)}</select></F><F t="시군구" cls="h"><select value={d.code} onChange={(e) => set("code", e.target.value)}>{sidos[at.sido].map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></F>
-      <F t="동 이름" cls="h">{text("dong", "예: 망원동")}</F><F t="지번" cls="h">{text("jibun", "예: 123-45")}</F><F t="집 종류" cls="h"><select value={d.kind} onChange={(e) => set("kind", Number(e.target.value))}>{HOUSE.map((x, i) => <option key={x} value={i}>{x}</option>)}</select></F><F t="건물 동" cls="h">{text("bldg", d.kind === 0 ? "예: 101동" : "없으면 비워 두세요")}</F>
+      <div className="w"><button type="button" className="adr" onClick={() => setFind(true)}><svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4" /></svg><span className="one">{d.dong ? d.road || addressOf({ ...d, bldg: "", hideJibun: false }) : <span className="m">동 이름, 도로명, 건물 이름으로 찾기</span>}</span><b className="act">{d.dong ? "다시 찾기" : "주소 찾기"}</b></button>
+        {d.dong && d.road && <p className="sm" style={{ marginTop: 8 }}>지번 주소: {addressOf({ ...d, bldg: "", hideJibun: false })}</p>}{found && <p className="m sm" role="status" style={{ marginTop: 6 }}>{found}</p>}{!hand && <button type="button" className="m sm" style={{ minHeight: 44, textDecoration: "underline" }} onClick={() => setHand(true)}>주소가 안 나오면 직접 적기</button>}</div>
+      {hand && <><F t="시도" cls="h"><select value={at.sido} onChange={(e) => byHand("code", sidos[e.target.value][0][0])}>{Object.keys(sidos).map((x) => <option key={x}>{x}</option>)}</select></F><F t="시군구" cls="h"><select value={d.code} onChange={(e) => byHand("code", e.target.value)}>{sidos[at.sido].map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></F>
+      <F t="동 이름" cls="h">{text("dong", "예: 망원동")}</F><F t="지번" cls="h">{text("jibun", "예: 123-45")}</F></>}<F t="집 종류" cls="h"><select value={d.kind} onChange={(e) => set("kind", Number(e.target.value))}>{HOUSE.map((x, i) => <option key={x} value={i}>{x}</option>)}</select></F><F t="건물 동" cls="h">{blds.length ? <select value={blds.findIndex((b) => b.dong === d.bldg && b.floors === d.floors)} onChange={(e) => { const b = blds[Number(e.target.value)]; if (b) { fill(b); setFound("층수, 지은 해, 승강기를 채웠습니다. 다르면 고쳐 주세요."); } }}><option value={-1}>고르세요</option>{blds.map((b, i) => <option key={i} value={i}>{b.dong || "동 이름 없음"} · {b.floors}층{b.built && ` · ${b.built}년`}</option>)}</select> : text("bldg", d.kind === 0 ? "예: 101동" : "없으면 비워 두세요")}</F>
       <F t="층" cls="h">{text("floor", "숫자 또는 저·중·고")}</F><F t="건물 전체 층수" cls="h">{text("floors", "예: 4", "numeric")}</F>{d.kind === 2 && <label className="f c w"><input type="checkbox" checked={d.hideJibun} onChange={(e) => set("hideJibun", e.target.checked)} />지번은 공개하지 않고 동까지만 보여 주기</label>}</div></section>
     <section className="sec"><Head title="가격" /><div className="seg" role="group" aria-label="계약 방식" style={{ marginBottom: 16 }}>{(["전세", "월세"] as const).map((x) => <button type="button" key={x} aria-pressed={d.deal === x} onClick={() => set("deal", x)}>{x}</button>)}</div><div className="fm">
       <F t={d.deal === "전세" ? "전세금 (만원)" : "보증금 (만원)"} cls="h">{num("deposit", "예: 28000")}</F>{d.deal === "월세" && <F t="월세 (만원)" cls="h">{num("rent", "예: 85")}</F>}<F t="관리비 (만원)" cls="h">{num("upkeep", "없으면 0")}</F><F t="관리비에 든 것" cls="h">{text("upkeepNote", "예: 수도, 인터넷")}</F>
@@ -40,5 +53,5 @@ export function ListingForm({ id: id0, init, files: f0, when }: { id: string | n
     <section className="sec"><label className="f c"><input type="checkbox" checked={d.clear} onChange={(e) => set("clear", e.target.checked)} />압류, 가처분 등으로 계약이 막힌 집이 아니고, 적은 내용이 사실임을 확인했습니다.</label>
       {show && left.length > 0 && <div className="note" role="alert" style={{ marginTop: 12 }}><b>아직 채울 것이 있습니다</b><ul>{left.map((x) => <li key={x}>· {x}</li>)}</ul></div>}{msg && <p className="err" role="alert" style={{ marginTop: 12 }}>{msg}</p>}
       <div className="two" style={{ marginTop: 16, gap: 10 }}><button type="button" className="btn l" disabled={!!busy} onClick={() => run("save", async () => { await save(); setMsg("저장했습니다. 내 정보에서 이어서 쓸 수 있습니다."); })}>{busy === "save" ? "저장하는 중" : "나중에 이어 쓰기"}</button><button className="btn" disabled={!!busy}>{busy === "send" ? "보내는 중" : "확인 요청 보내기"}</button></div></section>
-  </form>;
+  {find && <AddressPicker onPick={picked} onClose={(bad) => { setFind(false); if (bad) setHand(true); }} />}</form>;
 }

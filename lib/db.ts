@@ -11,6 +11,8 @@ create table if not exists sessions (hash text primary key, user_id uuid not nul
 create table if not exists saved (user_id uuid not null references users on delete cascade, home text not null, created_at timestamptz not null default now(), primary key (user_id, home));
 create table if not exists listings (id uuid primary key default gen_random_uuid(), user_id uuid not null references users on delete cascade, status text not null default 'draft', sample boolean not null default false, data jsonb not null, reason text, doc_ok_at timestamptz, owner_name text, live_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 alter table listings add column if not exists owner_name text;
+alter table listings add column if not exists demo text;
+create unique index if not exists listings_demo on listings (demo);
 create index if not exists listings_status on listings (status, live_at desc);
 create table if not exists files (id uuid primary key default gen_random_uuid(), listing_id uuid not null references listings on delete cascade, slot int not null, path text not null, created_at timestamptz not null default now(), unique (listing_id, slot));
 create table if not exists threads (id uuid primary key default gen_random_uuid(), listing_id uuid not null references listings on delete cascade, asker uuid not null references users on delete cascade, created_at timestamptz not null default now(), unique (listing_id, asker));
