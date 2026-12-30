@@ -10,7 +10,8 @@
 - [사진 중심 모바일 화면 설계서](photo-first-mobile-screens.md)
 - [사진 중심 인터랙티브 HTML 프로토타입](ddakbang-photo-first-prototype.html)
 - [제품 기획·요구사항 및 출시 단계](product-plan.md)
-- [공공 데이터 중심 제안](기획변경안_v2.md)과 [시안](prototype/index.html) — 확정 대기, 사진 중심 안과 비교용
+- [공공 데이터 중심 제안](기획변경안_v2.md)과 [시안](prototype/index.html) — 첫 시안은 식상하다는 의견으로 보류
+- [새 콘셉트 셋](prototype/concepts.html) — 닿는 서울 / 동네 날씨 / 방값 맞히기, 선택 대기. 지도 경계: southkorea/seoul-maps(KOSTAT 2013)
 - [모바일 인터랙티브 프로토타입](PRJ-0125_모바일-인터랙티브-프로토타입-디자인-시안.html) — 화면 흐름 확인용 시안
 - UI 설계서, 기능정의서, API 설계서, 디자인시스템 DOCX 및 PNG 시안 — 저장소에 별도 파일로 포함된 산출물
 
