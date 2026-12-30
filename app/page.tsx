@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { HomeCard } from "@/components/home-card";
+import { NoticeStrip } from "@/components/notice-strip";
 import { PlanStrip, StoryList, ToolList, TownList, pickStories } from "@/components/lists";
 import { Quiz } from "@/components/quiz";
 import { Splash } from "@/components/splash";
@@ -12,6 +14,7 @@ export default function Page() {
   return <>
     <Splash />
     <Link className="hero" href={`/stories/${lead.slug}`}><Img id={lead.home} shot={lead.shot} eager /><div><h1>{lead.title}</h1><p>{lead.sub}</p></div></Link>
+    <Suspense><NoticeStrip /></Suspense>
     <section className="sec"><Head title="새로 들어온 집" tag="견본" href="/homes" more="모두 보기" /><div className="gr n3">{homes.slice(0, 4).map((h) => <HomeCard key={h.id} h={h} />)}</div></section>
     <section className="sec"><Head title="구조가 마음에 드는 집" tag="견본" /><PlanStrip /></section>
     <section className="sec"><Head title="집 이야기" href="/stories" more={`${stories.length}편 모두 보기`} /><StoryList wide list={pickStories("table-instead-of-sofa", "read-sunlight", "first-visit", "living-room-between")} /></section>
