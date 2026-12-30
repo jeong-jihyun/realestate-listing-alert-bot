@@ -6,6 +6,9 @@
 
 ## 문서와 산출물
 - [설계 요약 및 디자인 방향](design.md)
+- [사진 중심 디자인 콘셉트](photo-first-design-concept.md)
+- [사진 중심 모바일 화면 설계서](photo-first-mobile-screens.md)
+- [사진 중심 인터랙티브 HTML 프로토타입](ddakbang-photo-first-prototype.html)
 - [제품 기획·요구사항 및 출시 단계](product-plan.md)
 - [모바일 인터랙티브 프로토타입](PRJ-0125_모바일-인터랙티브-프로토타입-디자인-시안.html) — 화면 흐름 확인용 시안
 - UI 설계서, 기능정의서, API 설계서, 디자인시스템 DOCX 및 PNG 시안 — 저장소에 별도 파일로 포함된 산출물
