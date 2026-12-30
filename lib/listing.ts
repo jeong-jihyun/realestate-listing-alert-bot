@@ -31,7 +31,7 @@ export function missing(d: Listing, photos: number, doc: boolean): string[] {
 }
 /** 띄어쓰기만 다른 이름은 같은 이름으로 봅니다 */
 export const sameName = (a: string | null | undefined, b: string | null | undefined) => { const f = (s?: string | null) => (s ?? "").normalize("NFC").replace(/\s+/g, "").toLowerCase(); return !!f(a) && f(a) === f(b); };
-export const months = (today: string) => { const [y, m] = today.split("-").map(Number); return ["즉시 입주", ...Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(y, m - 1 + i, 1))).flatMap((x) => ["초", "중", "하"].map((k) => `${x.getUTCFullYear()}년 ${x.getUTCMonth() + 1}월 ${k}순`))]; };
+export const months = (today: string) => { const [y, m, d] = today.split("-").map(Number), past = d > 20 ? 2 : d > 10 ? 1 : 0; return ["즉시 입주", ...Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(y, m - 1 + i, 1))).flatMap((x) => ["초", "중", "하"].map((k) => `${x.getUTCFullYear()}년 ${x.getUTCMonth() + 1}월 ${k}순`)).slice(past)]; };
 export const titleOf = (d: Listing) => `${d.dong || "동 이름 없음"} ${HOUSE[d.kind]}`;
 export const floorOf = (d: Listing) => (d.floor ? `${d.floor}층 / ${d.floors}층` : `${d.floors}층 건물`);
 export const addressOf = (d: Listing) => { const r = regionOf(d.code); return [r?.sido, r && r.name !== r.sido ? r.name : "", d.dong, d.hideJibun ? "" : d.jibun, d.bldg].filter(Boolean).join(" "); };
