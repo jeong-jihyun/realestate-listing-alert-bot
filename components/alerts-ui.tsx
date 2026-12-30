@@ -5,6 +5,7 @@ import { addPush, dropChannel, dropPush, endEmail, pushKey, readAll, saveRule, s
 import { areaName, cleanRule, DEPOSITS, inArea, KINDS, matches, MAX_RULES, newRule, RENTS, ruleName, ruleText, type Fit, type Rule } from "@/lib/alerts";
 import { won } from "@/lib/calc";
 import { regionOf, sidos } from "@/lib/regions";
+import { Head } from "./ui";
 type R = { error?: string; url?: string; text?: string };
 function useDo() { const [r, setR] = useState<R>({}), [p, go] = useTransition(), router = useRouter(); return { r, setR, p, run: (f: () => Promise<R>, then?: (r: R) => void) => go(async () => { setR({}); const x = await f().catch(() => ({ error: "잠시 뒤 다시 해 주세요." }) as R); setR(x); if (!x.error) then?.(x); router.refresh(); }) }; }
 const Says = ({ r }: { r: R }) => <>{r.text && <p className="note" role="status">{r.text}</p>}{r.error && <p className="err" role="alert">{r.error}</p>}</>;
@@ -23,7 +24,7 @@ export function Rules({ list, off, now, linked }: { list: { id: string; on: bool
     {list.map((x) => { const l = now.filter((h) => matches(x.data, h)); return <div className="who" key={x.id}><div className="rw"><h3>{ruleName(x.data)}</h3><Switch on={x.on} busy={p} label={`${ruleName(x.data)} 알림`} flip={() => run(() => setRule(x.id, !x.on))} /></div><p>{ruleText(x.data)}</p><p className="m sm">{x.on ? `지금 맞는 집 ${l.length}곳 (견본 포함)` : "알림을 꺼 두었습니다."}</p><Pics l={l} /><div className="act2" style={{ marginTop: 0 }}><button type="button" onClick={() => open(x.id, x.data)}>고치기</button><button type="button" disabled={p} onClick={() => confirm("이 조건을 지울까요?") && run(() => setRule(x.id, null))}>지우기</button></div></div>; })}
     {!list.length && !made && <p className="note">아직 조건이 없습니다. 조건을 만들면 맞는 집이 올라올 때 사진과 함께 알려 드립니다.</p>}
     {list.length < MAX_RULES && <button type="button" className="btn" onClick={() => open(null, newRule)}>조건 만들기</button>}<p className="m sm">조건은 {MAX_RULES}개까지 만들 수 있습니다.</p>
-    <section className="sec" style={{ marginTop: 16 }}><div className="hd" style={{ marginBottom: 0 }}><h2>무엇을 알릴까요</h2></div>{KINDS.map(([k, n, t]) => <div className="rw b" key={k}><div><b>{n}</b><p className="m sm">{t}</p></div><Switch on={!off.includes(k)} busy={p} label={n} flip={() => run(() => setKind(k, off.includes(k)))} /></div>)}</section></div>;
+    <section className="sec" style={{ marginTop: 16 }}><Head title="무엇을 알릴까요" rule="alert" />{KINDS.map(([k, n, t]) => <div className="rw b" key={k}><div><b>{n}</b><p className="m sm">{t}</p></div><Switch on={!off.includes(k)} busy={p} label={n} flip={() => run(() => setKind(k, off.includes(k)))} /></div>)}</section></div>;
 }
 function Edit({ at, now, busy, r, back, save }: { at: { id: string | null; d: Rule }; now: Now[]; busy: boolean; r: R; back: () => void; save: (d: Rule) => void }) {
   const [d, setD] = useState(at.d), set = (x: Partial<Rule>) => setD((o) => cleanRule({ ...o, ...x })), sido = regionOf(d.area)?.sido ?? d.area, l = now.filter((h) => matches(d, h));

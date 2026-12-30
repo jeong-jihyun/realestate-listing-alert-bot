@@ -88,3 +88,7 @@ footer{border-top:1px solid var(--line);margin-top:24px;padding:28px max(var(--s
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}.sp{animation:gone 0s 5s forwards!important}}
 .hid{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .seg button:disabled{color:var(--mute);background:var(--soft);border-style:dashed;cursor:default}
+
+/* 제목 옆 느낌표와 규칙 설명. 설명은 버튼이 아니라 제목 줄(.tr)에 맞춰 떠서 좁은 화면에서도 잘리지 않습니다 */
+.tr{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:0}.tr>a{margin-left:auto}.tip>button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r);color:var(--mute);-webkit-tap-highlight-color:transparent}.tip>button:hover,.tip>button:focus-visible{color:var(--act)}
+.tip>[role=tooltip]{position:absolute;z-index:5;left:0;top:100%;width:100%;max-width:500px;display:grid;gap:calc(var(--s)/2);padding:var(--s);border-radius:var(--r);background:var(--ink);color:var(--soft);font-size:15px;line-height:1.5}.tip>[role=tooltip][hidden]{display:none}
