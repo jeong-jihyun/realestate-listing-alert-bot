@@ -17,10 +17,14 @@ async function month(code: string, kind: number, ym: string): Promise<Deal[]> {
   }
   throw new SourceError("down");
 }
+// 짧은 시간에 많이 부르면 잠시 막히므로(limit) 쉬었다가 다시 부릅니다
+async function again<T>(f: () => Promise<T>): Promise<T> {
+  for (let n = 0; ; n++) try { return await f(); } catch (e) { if (n > 2 || !(e instanceof SourceError) || (e.why !== "down" && e.why !== "limit")) throw e; await new Promise((r) => setTimeout(r, 2000 * (n + 1))); }
+}
 async function collect(code: string, now: string[], prev: string[]): Promise<Region> {
   const jobs = [...now, ...prev].flatMap((ym) => SVC.map((_, k) => ({ ym, k }))), a: Deal[][] = SVC.map(() => []), b: Deal[][] = SVC.map(() => []);
   let i = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => { while (i < jobs.length) { const j = jobs[i++]; let l; try { l = await month(code, j.k, j.ym); } catch (e) { if (!(e instanceof SourceError) || e.why !== "down") throw e; await new Promise((r) => setTimeout(r, 1500)); l = await month(code, j.k, j.ym); } const t = (now.includes(j.ym) ? a : b)[j.k]; for (const x of l) t.push(x); } }));
+  await Promise.all(Array.from({ length: 3 }, async () => { while (i < jobs.length) { const j = jobs[i++]; const l = await again(() => month(code, j.k, j.ym)); const t = (now.includes(j.ym) ? a : b)[j.k]; for (const x of l) t.push(x); } }));
   return { code, at: today(), now, prev, dongs: summarize(a, b) };
 }
 const cached = unstable_cache(collect, ["deals-v1"], { revalidate: 172800 });
