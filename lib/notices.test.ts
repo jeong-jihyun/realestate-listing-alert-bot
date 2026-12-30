@@ -30,3 +30,4 @@ test("순서, 지역 이름, 금액", () => {
   assert.deepEqual(["서울특별시", "경기도", "제주특별자치도", "세종특별자치시", "충청북도", "전남광주통합특별시"].map(region), ["서울", "경기", "제주", "세종", "충북", "전남광주"]);
   assert.equal(money(68100), "68,100원"); assert.equal(money(45560000), "4,556만원"); assert.equal(money(26744000), "약 2,674만원"); assert.equal(money(100000000), "1억원"); assert.equal(money(104360), "104,360원");
 });
+test("전국 공고는 '전국'으로 표시", () => { const l = group(Array.from({ length: 16 }, (_, i) => row({ brtcNm: `${i}도`, signguNm: "" }))); assert.equal(card(l[0]).where, "전국"); assert.equal(card(l[0]).regions.length, 16); });

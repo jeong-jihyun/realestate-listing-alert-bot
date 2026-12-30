@@ -56,7 +56,7 @@ export function due(n: Pick<Notice, "begin" | "end">, t: string): [string, strin
 const least = (l: (number | null)[]) => { const v = l.filter((x): x is number => x !== null); return v.length ? Math.min(...v) : null; };
 export function card(n: Notice): Card {
   const p = n.places, spots = [...new Set(p.map((x) => [region(x.sido), x.sigungu].filter(Boolean).join(" ")).filter(Boolean))], counts = p.map((x) => x.units);
-  return { id: n.id, name: n.name, org: n.org, type: n.type, begin: n.begin, end: n.end, regions: [...new Set(p.map((x) => region(x.sido)).filter(Boolean))], where: spots.length > 2 ? `${spots.slice(0, 2).join(", ")} 외 ${spots.length - 2}곳` : spots.join(", "), units: counts.length && counts.every((x) => x !== null) ? counts.reduce<number>((a, b) => a + b!, 0) : null, deposit: least(p.map((x) => x.deposit)), rent: least(p.map((x) => x.rent)) };
+  return { id: n.id, name: n.name, org: n.org, type: n.type, begin: n.begin, end: n.end, regions: [...new Set(p.map((x) => region(x.sido)).filter(Boolean))], where: new Set(p.map((x) => x.sido).filter(Boolean)).size > 15 ? "전국" : spots.length > 2 ? `${spots.slice(0, 2).join(", ")} 외 ${spots.length - 2}곳` : spots.join(", "), units: counts.length && counts.every((x) => x !== null) ? counts.reduce<number>((a, b) => a + b!, 0) : null, deposit: least(p.map((x) => x.deposit)), rent: least(p.map((x) => x.rent)) };
 }
 const rank: Record<State, number> = { "접수 중": 0, "접수 예정": 1, "일정 확인": 2, 마감: 3 };
 /** 접수 중(마감 임박 순) → 접수 예정(시작 빠른 순) → 일정 확인. 마감된 공고는 뺍니다. */
