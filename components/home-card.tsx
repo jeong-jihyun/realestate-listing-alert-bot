@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { compare, price } from "@/lib/calc";
+import { price } from "@/lib/calc";
 import type { Home } from "@/lib/homes";
 import { toggleSaved, useStore } from "@/lib/store";
 import { HEART, Icon, Img } from "./ui";
@@ -22,7 +22,7 @@ export function HomeCard({ h }: { h: Home }) {
       </div>
       <Link className="inf" href={`/homes/${h.id}`}>
         <strong className="one">{price(h.deposit, h.rent)}</strong><p className="one"><b>{h.hook}</b></p>
-        <p className="m one">{h.title} · {h.sqm}㎡ · {h.floor.split(" ")[0]} · {h.rooms}</p><p className="act sm one">{compare(h.deposit, h.rent, h.avg).text}</p>
+        <p className="m one">{h.title} · {h.sqm}㎡ · {h.floor.split(" ")[0]} · {h.rooms}</p>
       </Link>
     </article>
   );

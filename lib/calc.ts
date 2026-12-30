@@ -24,9 +24,3 @@ export function brokerFee(deposit: number, rent: number, kind: "house" | "office
   const raw = (amount * (rate as number)) / 100;
   return { amount, rate: rate as number, cap: cap as number | null, fee: cap ? Math.min(raw, cap) : raw };
 }
-/** 비슷한 집과 비교. 양수면 이 집이 낮음 */
-export function compare(deposit: number, rent: number, avg: number) {
-  if (rent) { const d = avg - rent; return { diff: d, text: d === 0 ? "비슷한 집과 같아요" : `비슷한 집보다 월 ${Math.abs(d)}만원 ${d > 0 ? "낮아요" : "높아요"}` }; }
-  const p = Math.round((1 - deposit / avg) * 100);
-  return { diff: p, text: p === 0 ? "비슷한 집과 거의 같아요" : `비슷한 집보다 ${Math.abs(p)}% ${p > 0 ? "낮아요" : "높아요"}` };
-}

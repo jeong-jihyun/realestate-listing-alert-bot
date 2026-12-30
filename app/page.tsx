@@ -2,10 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HomeCard } from "@/components/home-card";
 import { NoticeStrip } from "@/components/notice-strip";
-import { PlanStrip, StoryList, ToolList, TownList, pickStories } from "@/components/lists";
+import { PlanStrip, StoryList, ToolList, pickStories } from "@/components/lists";
 import { Quiz } from "@/components/quiz";
 import { Splash } from "@/components/splash";
 import { Head, Img } from "@/components/ui";
+import { Rising } from "@/components/deals";
+import type { Trend } from "@/lib/deals";
+import trend from "@/lib/trend.json";
 import { stations } from "@/lib/areas";
 import { homes } from "@/lib/homes";
 import { publicHousing, stories } from "@/lib/stories";
@@ -19,7 +22,7 @@ export default function Page() {
     <section className="sec"><Head title="구조가 마음에 드는 집" tag="견본" /><PlanStrip /></section>
     <section className="sec"><Head title="집 이야기" href="/stories" more={`${stories.length}편 모두 보기`} /><StoryList wide list={pickStories("table-instead-of-sofa", "read-sunlight", "first-visit", "living-room-between")} /></section>
     <section className="sec"><Head title="도구 상자" href="/tools" more="모두 보기" /><ToolList /></section>
-    <section className="sec"><Head title="요즘 뜨는 동네" tag="예시 수치" href="/area" more="동네 읽기" /><TownList n={3} /></section>
+    <section className="sec"><Head title="요즘 뜨는 동네" href="/area" more="동네 읽기" /><Rising t={trend as Trend} n={3} /></section>
     <section className="sec"><Head title="역에서 집 찾기" /><div className="chips">{stations.map((s) => <Link key={s.slug} href={`/area?s=${s.slug}`}>{s.name}</Link>)}</div></section>
     <section className="sec"><Quiz /></section>
     <section className="sec"><Head title="계약 전에 읽어 두세요" /><StoryList wide list={pickStories("registry", "after-moving", "broker-fee", "upkeep")} /></section>
