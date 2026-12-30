@@ -21,7 +21,7 @@ export function HomeCard({ h }: { h: Home }) {
         <div className="sg">{views.map((x) => <button key={x.key} type="button" aria-pressed={v === x.key} onClick={() => setV(x.key)}>{x.label}</button>)}</div>
       </div>
       <Link className="inf" href={`/homes/${h.id}`}>
-        <strong className="one">{price(h.deposit, h.rent)}</strong><p className="one"><b>{h.hook}</b></p>
+        <strong>{price(h.deposit, h.rent)}</strong><p className="one"><b>{h.hook}</b></p>
         <p className="m one">{h.title} · {h.sqm}㎡ · {h.floor.split(" ")[0]} · {h.rooms}</p>
       </Link>
     </article>

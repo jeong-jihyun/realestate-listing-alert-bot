@@ -6,6 +6,7 @@ const P = {
   google: { name: "구글", env: "GOOGLE", auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", me: "https://openidconnect.googleapis.com/v1/userinfo", scope: "openid email profile" },
 } as const;
 const key = (p: Provider) => ({ id: process.env[`${P[p].env}_CLIENT_ID`]?.trim(), secret: process.env[`${P[p].env}_CLIENT_SECRET`]?.trim() });
+export const providerName = (p: string) => (isProvider(p) ? P[p].name : p);
 export const isProvider = (p: string): p is Provider => Object.hasOwn(P, p);
 export const providers = () => (Object.keys(P) as Provider[]).filter((p) => key(p).id && key(p).secret).map((p) => ({ id: p, name: P[p].name as string }));
 export const appUrl = () => process.env.APP_URL ?? "https://realestate-listing-alert-bot.vercel.app";

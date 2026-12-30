@@ -8,8 +8,8 @@ export function won(v: number): string {
 }
 export function price(deposit: number, rent: number): string {
   if (!rent) return `전세 ${won(deposit)}`;
-  const d = deposit >= 10000 ? won(deposit).replace(/만?원$/, "") : deposit.toLocaleString("ko-KR");
-  return `월세 ${d} / ${rent}만원`;
+  // 금액 가운데서 줄이 갈리지 않게 붙임 공백을 씁니다
+  return `보증금 ${won(deposit)} ·`.replace(/ /g, "\u00a0") + ` 월세\u00a0${won(rent)}`;
 }
 /** 보증금을 연 이율로 월세처럼 바꿔 월세에 더한 값 */
 export const monthlyBurden = (deposit: number, rent: number, yearRate: number) => rent + (deposit * yearRate) / 100 / 12;

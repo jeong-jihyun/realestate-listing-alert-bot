@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { brokerFee, monthlyBurden, price, pyeong, won } from "./calc.ts";
-test("금액 표기", () => { assert.equal(won(28000), "2억 8,000만원"); assert.equal(won(10000), "1억원"); assert.equal(won(0), "0원"); assert.equal(price(10000, 120), "월세 1억 / 120만원"); assert.equal(price(1000, 85), "월세 1,000 / 85만원"); assert.equal(price(12500, 50), "월세 1억 2,500 / 50만원"); });
+const sp = (x: string) => x.replace(/\u00a0/g, " ");
+test("금액 표기", () => { assert.equal(won(28000), "2억 8,000만원"); assert.equal(won(10000), "1억원"); assert.equal(won(0), "0원"); assert.equal(sp(price(10000, 120)), "보증금 1억원 · 월세 120만원"); assert.equal(sp(price(500, 48)), "보증금 500만원 · 월세 48만원"); assert.equal(sp(price(12500, 50)), "보증금 1억 2,500만원 · 월세 50만원"); });
 test("평 환산", () => { assert.equal(pyeong(46.2), 13); assert.equal(pyeong(59), 17); });
 test("중개보수: 공개된 계산 예와 같음", () => {
   assert.equal(brokerFee(30000, 0, "house").fee, 90);
