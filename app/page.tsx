@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { HomeCard } from "@/components/home-card";
+import { PlanStrip, StoryList, ToolList, TownList, pickStories } from "@/components/lists";
+import { Quiz } from "@/components/quiz";
+import { Splash } from "@/components/splash";
+import { Head, Img } from "@/components/ui";
+import { stations } from "@/lib/areas";
+import { homes } from "@/lib/homes";
+import { publicHousing, stories } from "@/lib/stories";
+export default function Page() {
+  const lead = stories[0];
+  return <>
+    <Splash />
+    <Link className="hero" href={`/stories/${lead.slug}`}><Img id={lead.home} shot={lead.shot} eager /><div><h1>{lead.title}</h1><p>{lead.sub}</p></div></Link>
+    <section className="sec"><Head title="새로 들어온 집" tag="견본" href="/homes" more="모두 보기" /><div className="gr n3">{homes.slice(0, 4).map((h) => <HomeCard key={h.id} h={h} />)}</div></section>
+    <section className="sec"><Head title="구조가 마음에 드는 집" tag="견본" /><PlanStrip /></section>
+    <section className="sec"><Head title="집 이야기" href="/stories" more={`${stories.length}편 모두 보기`} /><StoryList wide list={pickStories("table-instead-of-sofa", "read-sunlight", "first-visit", "living-room-between")} /></section>
+    <section className="sec"><Head title="도구 상자" href="/tools" more="모두 보기" /><ToolList /></section>
+    <section className="sec"><Head title="요즘 뜨는 동네" tag="예시 수치" href="/area" more="동네 읽기" /><TownList n={3} /></section>
+    <section className="sec"><Head title="역에서 집 찾기" /><div className="chips">{stations.map((s) => <Link key={s.slug} href={`/area?s=${s.slug}`}>{s.name}</Link>)}</div></section>
+    <section className="sec"><Quiz /></section>
+    <section className="sec"><Head title="계약 전에 읽어 두세요" /><StoryList wide list={pickStories("registry", "after-moving", "broker-fee", "upkeep")} /></section>
+    <section className="sec"><Head title="공공임대, 나에게 맞는 집은" href="/public-housing" more="알아보기" /><div className="chips">{publicHousing.map(([t]) => <Link key={t} href="/public-housing">{t}</Link>)}</div></section>
+  </>;
+}
