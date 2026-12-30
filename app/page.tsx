@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -15,6 +16,7 @@ import trend from "@/lib/trend.json";
 import { stations } from "@/lib/areas";
 import { homes } from "@/lib/homes";
 import { publicHousing, stories } from "@/lib/stories";
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 async function NewHomes() { await connection(); const l = await liveCards(4); return l.length ? <section className="sec"><Head title="새로 올라온 집" href="/homes" more="모두 보기" /><div className="gr n3">{l.map((h) => <LiveHome key={h.id} h={h} />)}</div></section> : null; }
 export default function Page() {
   const lead = stories[0];

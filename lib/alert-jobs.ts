@@ -4,7 +4,7 @@ import { price } from "./calc.ts";
 import { db } from "./db.ts";
 import { homes } from "./homes.ts";
 import { once } from "./keys.ts";
-import { titleOf, type Listing } from "./listing.ts";
+import { HELP, titleOf, type Listing } from "./listing.ts";
 import { listing, toCard } from "./listing-db.ts";
 import { dayText, openList, card, today } from "./notices.ts";
 import { loadNotices } from "./notices-source.ts";
@@ -33,14 +33,16 @@ export async function onMessage(thread: string, sender: string) {
   const sql = await db(), [t] = await sql`select t.asker, l.id, l.user_id, l.data, l.demo, l.status, l.sample, m.id as mid, m.body from threads t join listings l on l.id = t.listing_id join lateral (select id, body from messages where thread_id = t.id and sender = ${sender} order by id desc limit 1) m on true where t.id = ${thread}`; if (!t) return;
   const to = t.asker === sender ? t.user_id : t.asker, url = `/messages/${thread}`; if (to === sender) return;
   const [near] = await sql`select 1 from alerts where user_id = ${to} and url = ${url} and read_at is null and created_at > now() - interval '3 minutes'`; if (near) return;
-  await put(to, `m:${t.mid}`, { kind: "talk", title: to === t.user_id ? "새 문의가 왔어요" : "답장이 왔어요", name: (t.sample ? "[견본] " : "") + titleOf(t.data), lines: [`“${t.body.replace(/\s+/g, " ").slice(0, 120)}${t.body.length > 120 ? "…" : ""}”`], img: t.demo ?? t.id, url }); await flush();
+  await put(to, `m:${t.mid}`, { kind: "talk", title: to === t.user_id ? "새 문의가 왔어요" : "답장이 왔어요", name: (t.sample ? "[견본] " : "") + titleOf(t.data), lines: [`“${t.body.replace(/\s+/g, " ").slice(0, 120)}${t.body.length > 120 ? "…" : ""}”`], img: t.demo === HELP ? "sangam" : (t.demo ?? t.id), url }); await flush();
 }
+/** 로그인하지 않은 사람이 운영자에게 남긴 문의 */
+export async function onNote(admin: string, id: string, body: string) { await put(admin, `g:${id}`, { kind: "talk", title: "새 문의가 왔어요", name: "운영자에게 문의 (로그인 안 한 분)", lines: [`“${body.replace(/\s+/g, " ").slice(0, 120)}${body.length > 120 ? "…" : ""}”`], img: "sangam", url: "/admin" }); await flush(); }
 /** 새 공공임대 공고를 지역에 맞춰 한 사람에 한 통으로 모읍니다. 맨 처음에는 지금 있는 공고를 '본 것'으로만 적어 둡니다. */
 export async function morning(force = false) {
   const h = (new Date().getUTCHours() + 9) % 24, day = today(); if (!force && (h < 8 || h > 11)) return "시간 아님";
   const r = await loadNotices(); if (!r.ok) return "공고를 읽지 못함"; if (!(await once(`morning:${day}`))) return "오늘은 이미 함";
   const sql = await db(), [n] = await sql`select count(*)::int as n from seen_notices`, ids = r.list.map((x) => x.id), fresh = new Set(ids.length ? (await sql`insert into seen_notices (id) select unnest(${ids}::text[]) on conflict do nothing returning id`).map((x) => x.id) : []);
-  await sql`delete from app_keys where k like 'morning:%' and created_at < now() - interval '7 days'`; await sql`delete from link_codes where created_at < now() - interval '1 day'`; await sql`delete from alerts where created_at < now() - interval '90 days'`;
+  await sql`delete from app_keys where k like 'morning:%' and created_at < now() - interval '7 days'`; await sql`delete from link_codes where created_at < now() - interval '1 day'`; await sql`delete from alerts where created_at < now() - interval '90 days'`; await sql`delete from notes where created_at < now() - interval '90 days'`;
   if (!n.n) return `처음: ${ids.length}건을 적어 둠`; const l = openList(r.list.filter((x) => fresh.has(x.id)), day); if (!l.length) return "새 공고 없음"; let sent = 0;
   for (const u of await sql`select user_id, json_agg(data) as l from rules where active group by user_id`) { const areas = u.l.map((q: unknown) => cleanRule(q).area), hit = l.filter((x) => areas.some((a: string) => noticeIn(a, x))); if (!hit.length) continue; sent++; const f = hit[0], c = card(f), k: Kind = "notice"; await put(u.user_id, `h:${day}`, { kind: k, title: hit.length > 1 ? `내 지역에 새 공고가 ${hit.length}건 있어요` : "내 지역에 새 공고가 있어요", name: hit.length > 1 ? `${f.name} 외 ${hit.length - 1}건` : f.name, lines: hit.length > 1 ? hit.slice(0, 4).map((x) => `· ${x.name.slice(0, 40)}`) : [[c.where, f.begin && f.end ? `신청 ${dayText(f.begin)}~${dayText(f.end)}` : "신청일은 원문 확인"].filter(Boolean).join(" · "), f.org].filter(Boolean), img: "notice", url: hit.length > 1 ? "/public-housing" : `/public-housing/${f.id}` }, new Date()); }
   return `새 공고 ${l.length}건, ${sent}명`;

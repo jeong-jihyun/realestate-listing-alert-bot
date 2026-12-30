@@ -1,6 +1,6 @@
-import type { Metadata } from "next"; import { redirect } from "next/navigation";
+import type { Metadata } from "next"; import { hidden } from "@/lib/site"; import { redirect } from "next/navigation";
 import { Top } from "@/components/ui"; import { me, safeNext } from "@/lib/auth"; import { hasDb } from "@/lib/db"; import { providers } from "@/lib/oauth";
-export const metadata: Metadata = { title: "로그인" };
+export const metadata: Metadata = hidden("로그인");
 const E: Record<string, string> = { off: "아직 연결되지 않은 로그인 방법입니다.", again: "로그인 시간이 지났습니다. 다시 눌러 주세요.", cancel: "로그인을 취소했습니다.", fail: "로그인하지 못했습니다. 잠시 뒤 다시 해 주세요." };
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; e?: string }> }) {
   const { next, e } = await searchParams, to = safeNext(next); if (await me()) redirect(to); const l = hasDb ? providers() : [];

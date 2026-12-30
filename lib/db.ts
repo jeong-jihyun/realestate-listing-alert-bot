@@ -31,6 +31,7 @@ create table if not exists link_codes (hash text primary key, user_id uuid not n
 create table if not exists alerts (id uuid primary key default gen_random_uuid(), user_id uuid not null references users on delete cascade, key text not null, kind text not null, title text not null, name text not null, lines text[] not null default '{}', img text not null, url text not null, send_after timestamptz not null default now(), tries int not null default 0, claimed_at timestamptz, done text[] not null default '{}', sent_at timestamptz, read_at timestamptz, created_at timestamptz not null default now(), unique (user_id, key));
 create index if not exists alerts_user on alerts (user_id, created_at desc);
 create index if not exists alerts_due on alerts (send_after) where sent_at is null;
+create table if not exists notes (id bigserial primary key, body text not null, reply_to text not null, created_at timestamptz not null default now());
 create table if not exists seen_notices (id text primary key, created_at timestamptz not null default now());
 `;
 /** 처음 쓸 때 표가 없으면 만듭니다. 동시에 여러 곳에서 불러도 한 번만 실행됩니다. */

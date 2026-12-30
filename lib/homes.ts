@@ -6,7 +6,7 @@ export type Home = {
   station: string; stationSlug: string; walk: number; from: "중개사무소" | "집주인"; hook: string; shots: Shot[]; around: [string, number][];
 };
 const s = (...a: [string, string][]): Shot[] => a.map(([key, label]) => ({ key, label }));
-/** 문을 열기 전까지 보여 주는 견본 집. 실제 매물이 아닙니다. */
+/** 구조를 보여 주려고 넣은 견본 집. 실제 매물이 아닙니다. */
 export const homes: Home[] = [
   { id: "mangwon", title: "망원동 다세대", gu: "마포구", dong: "망원동", kind: "전세", deposit: 28000, rent: 0, sqm: 46, rooms: "방 2 · 욕실 1", floor: "3층 / 4층", upkeep: 7, moveIn: "2027년 1월 중순", built: "2014년", face: "남향", lift: "없음", park: "1대", pet: "협의", heat: "개별 도시가스", station: "망원역", stationSlug: "mangwon", walk: 7, from: "중개사무소", hook: "거실 창 폭이 3미터", shots: s(["a", "거실"], ["b", "방 1"], ["c", "주방"], ["d", "방 2"]), around: [["전통시장", 4], ["한강공원", 12], ["대형마트", 9], ["편의점", 1], ["병원", 6], ["초등학교", 8]] },
   { id: "sangam", title: "상암동 아파트", gu: "마포구", dong: "상암동", kind: "월세", deposit: 10000, rent: 120, sqm: 59, rooms: "방 3 · 욕실 1", floor: "12층 / 20층", upkeep: 18, moveIn: "2027년 1월 하순", built: "2009년", face: "남향", lift: "있음", park: "1대", pet: "협의", heat: "지역난방", station: "디지털미디어시티역", stationSlug: "dmc", walk: 11, from: "중개사무소", hook: "방 셋을 거실 양옆으로 나눈 집", shots: s(["a", "거실"], ["b", "주방"], ["c", "방 1"], ["d", "방 3"]), around: [["월드컵공원", 14], ["대형마트", 9], ["편의점", 3], ["병원", 8], ["초등학교", 5], ["도서관", 12]] },

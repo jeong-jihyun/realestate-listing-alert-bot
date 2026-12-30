@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "next"; import { page } from "@/lib/site";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoticeBrowser } from "@/components/notice-list";
@@ -6,7 +6,7 @@ import { Head, Top } from "@/components/ui";
 import { card, openList, today } from "@/lib/notices";
 import { loadNotices } from "@/lib/notices-source";
 import { publicHousing } from "@/lib/stories";
-export const metadata: Metadata = { title: "공공임대 모집공고" };
+export const metadata: Metadata = page("공공임대 모집공고", "행복주택, 국민임대, 매입임대 등 지금 신청할 수 있는 공공임대 공고를 지역별로 봅니다.", "/public-housing");
 export const maxDuration = 60;
 const when = (s: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(s));
 const Official = () => <div className="two" style={{ marginTop: 14, gap: 12 }}><a className="btn l" href="https://www.myhome.go.kr" target="_blank" rel="noreferrer">마이홈포털 열기</a><a className="btn l" href="https://apply.lh.or.kr" target="_blank" rel="noreferrer">LH청약플러스 열기</a></div>;

@@ -5,11 +5,12 @@ import { Checks } from "@/components/checks";
 import { StoryList } from "@/components/lists";
 import { Head, Img } from "@/components/ui";
 import { home } from "@/lib/homes";
+import { page } from "@/lib/site";
 import { stories, story } from "@/lib/stories";
 type P = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => stories.map((s) => ({ slug: s.slug }));
-export async function generateMetadata({ params }: P): Promise<Metadata> { const s = story((await params).slug); return { title: s?.title, description: s?.sub }; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const s = story((await params).slug); return s ? page(s.title, s.sub, `/stories/${s.slug}`, `/photo/${s.home}-${s.shot}.jpg`) : {}; }
 export default async function Page({ params }: P) {
   const s = story((await params).slug); if (!s) notFound();
   const h = home(s.home)!, more = [...stories.filter((x) => x.cat === s.cat && x !== s), ...stories.filter((x) => x.cat !== s.cat)].slice(0, 4);

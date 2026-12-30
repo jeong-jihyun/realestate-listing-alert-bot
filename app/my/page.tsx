@@ -1,7 +1,7 @@
-import type { Metadata } from "next"; import Link from "next/link";
+import type { Metadata } from "next"; import { hidden } from "@/lib/site"; import Link from "next/link";
 import { logout } from "@/app/actions"; import { Leave, MyButtons, Verify } from "@/components/actions-ui"; import { Head, Top } from "@/components/ui";
 import { need } from "@/lib/auth"; import { price } from "@/lib/calc"; import { db } from "@/lib/db"; import { identityOn } from "@/lib/identity"; import { STATUS, titleOf } from "@/lib/listing"; import { mine, photosOf } from "@/lib/listing-db"; import { providerName } from "@/lib/oauth";
-export const metadata: Metadata = { title: "내 정보" };
+export const metadata: Metadata = hidden("내 정보");
 export default async function Page({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
   const u = await need("/my"), { sent } = await searchParams, l = await mine(u.id), sql = await db();
   const [n] = await sql`select count(*)::int as n from messages m join threads t on t.id = m.thread_id join listings l on l.id = t.listing_id where m.read_at is null and m.sender <> ${u.id} and ${u.id} in (t.asker, l.user_id)`;

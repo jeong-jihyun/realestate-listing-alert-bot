@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { ask, askSample, deleteListing, doneListing, editListing, finishIdentity, hideListing, leave, reply, report, reviewListing, startIdentity } from "@/app/actions";
+import { ask, askHelp, askSample, doneNote, deleteListing, doneListing, editListing, finishIdentity, hideListing, leave, reply, report, reviewListing, startIdentity } from "@/app/actions";
 type R = { error?: string; id?: string };
 function useRun() { const [e, setE] = useState(""), [p, go] = useTransition(), router = useRouter(); return { e, p, run: (f: () => Promise<R>, then?: (r: R) => void) => go(async () => { setE(""); const r = await f().catch(() => ({ error: "잠시 뒤 다시 해 주세요." }) as R); if (r.error) setE(r.error); else if (then) then(r); else router.refresh(); }), router }; }
 export function MyButtons({ id, status }: { id: string; status: string }) {
@@ -10,7 +10,7 @@ export function MyButtons({ id, status }: { id: string; status: string }) {
 }
 export function Leave() { const { p, run } = useRun(); return <button type="button" className="m sm" style={{ minHeight: 44, textDecoration: "underline" }} disabled={p} onClick={() => confirm("올린 집, 사진, 문의, 저장 목록이 모두 지워지고 되돌릴 수 없습니다. 탈퇴할까요?") && run(async () => { await leave(); return {}; })}>탈퇴하기</button>; }
 export function Verify({ on }: { on: boolean }) {
-  const { e, p, run } = useRun(); if (!on) return <p className="m sm">휴대폰 본인인증은 준비하고 있습니다. 집주인 매물은 본인인증까지 마쳐야 공개됩니다.</p>;
+  const { e, p, run } = useRun(); if (!on) return <p className="m sm">휴대폰 본인인증은 준비하고 있습니다. 준비되면 집주인도 집을 올릴 수 있습니다. 공인중개사는 본인인증 없이 지금 올릴 수 있습니다.</p>;
   return <><button type="button" className="btn l" style={{ maxWidth: 320 }} disabled={p} onClick={() => run(async () => { const s = await startIdentity(); if (s.error || !s.id) return s; const w = window as unknown as { PortOne?: { requestIdentityVerification: (o: object) => Promise<{ code?: string; message?: string } | undefined> } }; if (!w.PortOne) await new Promise<void>((ok, no) => { const x = document.createElement("script"); x.src = "https://cdn.portone.io/v2/browser-sdk.js"; x.onload = () => ok(); x.onerror = () => no(); document.head.append(x); }); const r = await w.PortOne!.requestIdentityVerification({ storeId: s.storeId, channelKey: s.channelKey, identityVerificationId: s.id }); return r?.code ? { error: r.message ?? "본인인증을 마치지 못했습니다." } : finishIdentity(s.id); })}>휴대폰 본인인증 하기</button>{e && <p className="err">{e}</p>}</>;
 }
 export function Ask({ id, logged, thread }: { id: string; logged: boolean; thread?: boolean }) {
@@ -27,3 +27,13 @@ export function AskSample({ id }: { id: string }) {
 }
 export function Reply({ id }: { id: string }) { const [t, setT] = useState(""), { e, p, run, router } = useRun(); return <form style={{ display: "grid", gap: 10, marginTop: 18 }} onSubmit={(x) => { x.preventDefault(); run(() => reply(id, t), () => { setT(""); router.refresh(); }); }}><textarea className="ta" style={{ minHeight: 88 }} aria-label="답장" value={t} maxLength={1000} onChange={(x) => setT(x.target.value)} placeholder="내용을 적어 주세요" />{e && <p className="err" role="alert">{e}</p>}<button className="btn" disabled={p}>{p ? "보내는 중" : "보내기"}</button></form>; }
 export function Review({ id, live, owner }: { id: string; live?: boolean; owner?: boolean }) { const [t, setT] = useState(""), [o, setO] = useState(""), { e, p, run } = useRun(); return <div className="w" style={{ display: "grid", gap: 10 }}>{owner && <label className="f">등기부에 적힌 소유자 이름<input type="text" value={o} onChange={(x) => setO(x.target.value)} /></label>}<textarea className="ta" style={{ minHeight: 72 }} aria-label="고칠 점" value={t} onChange={(x) => setT(x.target.value)} placeholder="돌려보낼 때는 고칠 점을 적어 주세요" />{e && <p className="err">{e}</p>}<div className="act2" style={{ marginTop: 0 }}>{live ? <button type="button" disabled={p} onClick={() => run(() => hideListing(id, t))}>공개 멈추기</button> : <><button type="button" disabled={p} onClick={() => run(() => reviewListing(id, true, "", o))}>확인 완료</button><button type="button" disabled={p} onClick={() => run(() => reviewListing(id, false, t))}>돌려보내기</button></>}</div></div>; }
+
+/** 운영자에게 문의. 로그인하지 않았으면 답장받을 이메일을 함께 받습니다. */
+export function Help({ logged }: { logged: boolean }) {
+  const [t, setT] = useState(""), [m, setM] = useState(""), [x, setX] = useState(""), [ok, setOk] = useState(false), { e, p, run, router } = useRun();
+  if (ok) return <p className="note" role="status">문의를 받았습니다. 적어 주신 이메일로 답장하겠습니다.</p>;
+  return <form style={{ display: "grid", gap: 14 }} onSubmit={(v) => { v.preventDefault(); run(() => askHelp(t, m, x), (r) => (r.id ? router.push(`/messages/${r.id}`) : setOk(true))); }}><label className="f">문의 내용<textarea className="ta" required value={t} maxLength={1000} onChange={(v) => setT(v.target.value)} placeholder="예: 저장한 내 정보를 모두 지우고 싶습니다" /></label>
+    {!logged && <><label className="f">답장받을 이메일<input type="email" required autoComplete="email" value={m} maxLength={120} onChange={(v) => setM(v.target.value)} placeholder="name@example.com" /></label><input className="hid" tabIndex={-1} autoComplete="off" aria-hidden="true" aria-label="비워 두세요" value={x} onChange={(v) => setX(v.target.value)} /></>}
+    {e && <p className="err" role="alert">{e}</p>}<button className="btn" disabled={p}>{p ? "보내는 중" : "문의 보내기"}</button></form>;
+}
+export function NoteDone({ id }: { id: string }) { const { e, p, run } = useRun(); return <div className="w"><div className="act2" style={{ marginTop: 0 }}><button type="button" disabled={p} onClick={() => confirm("답장을 마쳤나요? 문의와 이메일 주소가 지워지고 되돌릴 수 없습니다.") && run(() => doneNote(id))}>답장 마치고 지우기</button></div>{e && <p className="err">{e}</p>}</div>; }

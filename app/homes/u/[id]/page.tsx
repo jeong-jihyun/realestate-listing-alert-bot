@@ -1,9 +1,9 @@
-import type { Metadata } from "next"; import Link from "next/link"; import { notFound } from "next/navigation";
+import type { Metadata } from "next"; import { page } from "@/lib/site"; import Link from "next/link"; import { notFound } from "next/navigation";
 import { Ask } from "@/components/actions-ui"; import { DongPrice } from "@/components/deals"; import { Office, Spec } from "@/components/deal-info"; import { SaveButton } from "@/components/home-card";
 import { me } from "@/lib/auth"; import { price } from "@/lib/calc"; import { band, dongName } from "@/lib/deals"; import { SLOTS, titleOf } from "@/lib/listing"; import { listing, photosOf } from "@/lib/listing-db"; import { dayText } from "@/lib/notices";
 type P = { params: Promise<{ id: string }> };
 const open = async (p: P) => { const r = await listing((await p.params).id); if (!r) return null; if (r.status === "live") return r; const u = await me(); return u && (u.id === r.user_id || u.admin) ? r : null; };
-export async function generateMetadata(p: P): Promise<Metadata> { const r = await open(p); return { title: r ? titleOf(r.data) : "집" }; }
+export async function generateMetadata(p: P): Promise<Metadata> { const r = await open(p); if (!r || r.status !== "live" || r.sample) return { title: r ? titleOf(r.data) : "집", robots: { index: false, follow: true } }; const pic = photosOf(r)[0]; return page(titleOf(r.data), `${price(r.data.deposit ?? 0, r.data.rent ?? 0).replace(/\u00a0/g, " ")} · 전용 ${r.data.sqm}㎡ · ${r.data.hook}`, `/homes/u/${r.id}`, pic && `/api/photos/${pic.id}`); }
 export default async function Page(p: P) {
   const r = await open(p); if (!r) notFound(); const u = await me(), d = r.data, own = u?.id === r.user_id;
   const name = <><p className="m">{titleOf(d)} {r.sample && <span className="ex">견본</span>}</p><h1 style={{ margin: "2px 0 6px" }}>{price(d.deposit ?? 0, d.rent ?? 0)}</h1><p style={{ fontWeight: 600 }}>{d.hook}</p></>;

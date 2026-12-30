@@ -13,7 +13,7 @@ import { stories } from "@/lib/stories";
 type P = { params: Promise<{ id: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => homes.map((h) => ({ id: h.id }));
-export async function generateMetadata({ params }: P): Promise<Metadata> { const h = home((await params).id); return { title: h ? `${h.title} 견본` : "집" }; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const h = home((await params).id); return { title: h ? `${h.title} 견본` : "집", robots: { index: false, follow: true } }; }
 export default async function Page({ params }: P) {
   const h = home((await params).id); if (!h) notFound();
   const code = sidos["서울특별시"].find(([, n]) => n === h.gu)![0], st = stories.filter((s) => s.home === h.id).slice(0, 2);

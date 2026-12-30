@@ -3,16 +3,17 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { onLive, onMessage } from "@/lib/alert-jobs";
+import { onLive, onMessage, onNote } from "@/lib/alert-jobs";
 import { me, signOut, type User } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dropFiles } from "@/lib/files";
 import { home as sampleHome, homes, kindOf } from "@/lib/homes";
-import { identityOn, identityPublic, verifiedName } from "@/lib/identity";
-import { blank, clean, DOC, missing, sameName, type LiveCard } from "@/lib/listing";
+import { ownerOpen, identityOn, identityPublic, verifiedName } from "@/lib/identity";
+import { blank, clean, DOC, HELP, missing, sameName, type LiveCard } from "@/lib/listing";
 import { sidos } from "@/lib/regions";
 import { listing, liveCards, photosOf, toCard, uuid, type Row } from "@/lib/listing-db";
 type R = { error?: string; id?: string };
+const OWNER_OFF = "집주인 등록은 휴대폰 본인인증을 준비한 뒤 엽니다. 쓰던 내용은 그대로 남습니다.";
 const LOGIN = { error: "로그인이 필요합니다. 다시 로그인해 주세요." }, GONE = { error: "찾을 수 없거나 바꿀 수 없는 집입니다." };
 const own = async (id: string): Promise<[User, Row] | null> => { const u = await me(), r = u && (await listing(id)); return u && r && r.user_id === u.id ? [u, r] : null; };
 const paths = async (id: string, doc?: boolean) => { const sql = await db(); return (await sql`select path from files where listing_id = ${id} ${doc ? sql`and slot >= ${DOC}` : sql``}`).map((x) => x.path as string); };
@@ -25,6 +26,7 @@ export async function saveListing(id: string | null, data: unknown): Promise<R> 
 }
 export async function submitListing(id: string): Promise<R> {
   const o = await own(id); if (!o) return GONE; const [, r] = o; if (!["draft", "rejected"].includes(r.status)) return GONE;
+  if (r.data.who === "owner" && !ownerOpen(o[0])) return { error: OWNER_OFF };
   const m = missing(r.data, photosOf(r).length, r.files.some((f) => f.slot === DOC)); if (m.length) return { error: `아직 채울 것이 있습니다: ${m.join(", ")}` };
   const sql = await db(); await sql`update listings set status = 'review', reason = null, updated_at = now() where id = ${id} and status in ('draft', 'rejected')`; revalidatePath("/my"); return { id };
 }
@@ -62,6 +64,19 @@ export async function askSample(key: string, text: string): Promise<R> {
   const d = { ...blank, kind: kindOf(h), code: sidos["서울특별시"].find(([, n]) => n === h.gu)![0], dong: h.dong, deal: h.kind, deposit: h.deposit, rent: h.rent, sqm: h.sqm, hook: h.hook };
   const [l] = await sql`insert into listings (user_id, status, sample, demo, data) values (${a.id}, 'demo', true, ${key}, ${sql.json(d as never)}) on conflict (demo) do update set user_id = excluded.user_id, data = excluded.data returning id`, [q] = await sql`insert into threads (listing_id, asker) values (${l.id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${q.id}, ${u.id}, ${t})`; after(() => onMessage(q.id, u.id)); return { id: q.id };
 }
+/** 운영자에게 문의. 로그인했으면 문의함에서 대화로 이어지고, 아니면 답장받을 이메일과 함께 남깁니다. */
+export async function askHelp(text: string, mail: string, trap: string): Promise<R> {
+  const u = await me(), t = body(String(text)); if (!t) return { error: "문의할 내용을 적어 주세요." }; if (trap) return {};
+  const sql = await db(), [a] = await sql`select id from users where admin order by created_at limit 1`; if (!a) return { error: "아직 문의를 받을 운영자 계정이 없습니다." };
+  if (!u) {
+    const m = String(mail).trim().slice(0, 120); if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(m)) return { error: "답장받을 이메일 주소를 확인해 주세요." };
+    const [n] = await sql`select count(*)::int as n, count(*) filter (where reply_to = ${m})::int as mine from notes where created_at > now() - interval '1 day'`; if (n.n >= 100 || n.mine >= 5) return { error: "오늘 받을 수 있는 문의가 찼습니다. 로그인하면 보낼 수 있습니다." };
+    const [r] = await sql`insert into notes (body, reply_to) values (${t}, ${m}) returning id`; after(() => onNote(a.id, String(r.id), t)); return {};
+  }
+  if (a.id === u.id) return { error: "지금 계정은 문의를 받는 운영자 계정입니다." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 문의를 모두 보냈습니다." };
+  const [l] = await sql`insert into listings (user_id, status, demo, data) values (${a.id}, 'demo', ${HELP}, ${sql.json({ ...blank, dong: HELP } as never)}) on conflict (demo) do update set user_id = excluded.user_id returning id`, [q] = await sql`insert into threads (listing_id, asker) values (${l.id}, ${u.id}) on conflict (listing_id, asker) do update set asker = excluded.asker returning id`; await sql`insert into messages (thread_id, sender, body) values (${q.id}, ${u.id}, ${t})`; after(() => onMessage(q.id, u.id)); return { id: q.id };
+}
+export async function doneNote(id: string): Promise<R> { const u = await me(); if (!u?.admin || !/^\d+$/.test(id)) return GONE; const sql = await db(); await sql`delete from notes where id = ${id}`; revalidatePath("/admin"); return { id }; }
 export async function reply(thread: string, text: string): Promise<R> {
   const u = await me(); if (!u) return LOGIN; if (!uuid(thread)) return GONE; const t = body(text); if (!t) return { error: "내용을 적어 주세요." }; if (await tooMany(u)) return { error: "오늘 보낼 수 있는 답장을 모두 보냈습니다." };
   const sql = await db(), [h] = await sql`select t.id from threads t join listings l on l.id = t.listing_id where t.id = ${thread} and ${u.id} in (t.asker, l.user_id)`; if (!h) return GONE;

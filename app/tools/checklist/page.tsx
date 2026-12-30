@@ -1,5 +1,5 @@
-import type { Metadata } from "next"; import Link from "next/link";
+import type { Metadata } from "next"; import { page } from "@/lib/site"; import Link from "next/link";
 import { Checks } from "@/components/checks"; import { Top } from "@/components/ui";
-export const metadata: Metadata = { title: "방문 체크" };
+export const metadata: Metadata = page("방문 체크", "집을 보러 갔을 때 확인할 것을 하나씩 표시합니다.", "/tools/checklist");
 const groups: [string, string[]][] = [["들어가기 전", ["역에서 집까지 직접 걸어 봤다", "골목이 밤에도 밝은지 봤다", "건물 입구와 우편함이 깨끗하다", "분리수거 자리를 확인했다"]], ["물과 불", ["두 곳의 물을 함께 틀어 수압을 봤다", "따뜻한 물이 바로 나온다", "변기 물이 잘 내려간다", "콘센트 자리와 개수를 셌다", "보일러를 켜 보고 만든 해를 확인했다"]], ["벽과 창", ["천장 모서리에 물 자국이 없다", "창틀 아래와 옷장 뒤에 곰팡이가 없다", "창이 끝까지 열리고 잠긴다", "방충망이 찢어지지 않았다", "불을 끄고 1분 서서 빛과 소리를 느껴 봤다"]], ["구조", ["침대 놓을 벽의 길이를 쟀다", "큰 가구가 현관과 복도를 지나간다", "세탁기와 냉장고 자리를 쟀다", "휴대폰이 모든 방에서 잘 터진다"]], ["물어볼 것", ["관리비에 들어가는 항목을 들었다", "지난겨울 난방비를 물었다", "입주 날짜와 고쳐 줄 곳을 정했다", "등기부등본을 봤다"]]];
 export default function Page() { return <><Link className="back" href="/tools">← 도구 상자</Link><Top title="방문 체크">집을 보면서 하나씩 눌러 두세요. 새 집을 보러 갈 때는 모두 지우고 시작하면 됩니다.</Top><div className="gr">{groups.map(([t, l], i) => <div key={t} className="who" style={{ alignContent: "start" }}><div><h2>{t}</h2><Checks id={`visit-${i}`} items={l} /></div></div>)}</div></>; }

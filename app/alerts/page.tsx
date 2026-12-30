@@ -1,7 +1,7 @@
-import type { Metadata } from "next"; import Link from "next/link";
+import type { Metadata } from "next"; import { hidden } from "@/lib/site"; import Link from "next/link";
 import { AlertPreview } from "@/components/alert-preview"; import { ReadAll, Rules, Ways } from "@/components/alerts-ui"; import { Top } from "@/components/ui";
 import { cleanRule, fitOf, LABEL, type Fit, type Kind } from "@/lib/alerts"; import { me } from "@/lib/auth"; import { db, hasDb } from "@/lib/db"; import { homes } from "@/lib/homes"; import { sidos } from "@/lib/regions"; import { kakaoOn } from "@/lib/oauth"; import { mailOn, telegramOn } from "@/lib/send";
-export const metadata: Metadata = { title: "알림" };
+export const metadata: Metadata = hidden("알림");
 const TABS = [["in", "받은 알림"], ["rule", "내 조건"], ["way", "받는 방법"], ["see", "도착 모습"]] as const;
 const ago = (d: Date) => { const m = Math.floor((Date.now() - +d) / 60000); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : m < 10080 ? `${Math.floor(m / 1440)}일 전` : new Date(+d + 324e5).toISOString().slice(0, 10).replaceAll("-", "."); };
 type Q = { t?: string; k?: string; ok?: string; e?: string };
