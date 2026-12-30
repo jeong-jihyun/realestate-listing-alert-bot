@@ -40,8 +40,11 @@ export function DongPrice({ code, dong, kind, b }: { code: string; dong: string;
 /** 전국 동네 시세 찾기 */
 export function DealFinder({ code: c0, dong: d0 }: { code?: string; dong?: string }) {
   const first = regionOf(c0 ?? "") ?? regionOf("11440")!;
-  const [code, setCode] = useState(first.code), [kind, setKind] = useState<number>(ALL), [b, setB] = useState(0), [way, setWay] = useState(1), [q, setQ] = useState(regionOf(c0 ?? "") ? (d0 ?? "") : ""), [max, setMax] = useState(20);
+  const [code, setCode] = useState(first.code), [kind, setKind] = useState<number>(ALL), [bPick, setB] = useState<number | null>(null), [wayPick, setWay] = useState<number | null>(null), [q, setQ] = useState(regionOf(c0 ?? "") ? (d0 ?? "") : ""), [max, setMax] = useState(20);
   const at = regionOf(code)!, [d] = useRegions([code]), w = q.replace(/\s+/g, "");
+  // 동네를 눌러 들어왔을 때는 그 동네에서 거래가 가장 많은 크기와 계약 방식으로 엽니다
+  const best = (code === first.code && d0 ? d?.dongs.find((x) => x.n === d0)?.r ?? [] : []).filter((r) => r[0] === ALL).flatMap((r) => [[r[2], r[1], 0], [r[4], r[1], 1]]).sort((x, y) => y[0] - x[0])[0];
+  const b = bPick ?? best?.[1] ?? 0, way = wayPick ?? best?.[2] ?? 1;
   const every = (d?.dongs ?? []).map((x) => ({ x, r: pick(x, kind, b) })).filter(({ r }) => (way ? r?.[6] : r?.[3])).sort((p, z) => (way ? p.r![6] - z.r![6] : p.r![3] - z.r![3])), top = Math.max(1, ...every.map(({ r }) => (way ? r![6] : r![3]))), rows = every.filter(({ x }) => !w || x.n.includes(w));
   const go = (c: string) => { setCode(c); setQ(""); setMax(20); };
   return <>
